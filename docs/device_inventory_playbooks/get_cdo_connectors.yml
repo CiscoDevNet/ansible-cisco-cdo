@@ -1,0 +1,19 @@
+---
+- name: Get device inventory details from CDO based on the devices in Ansible inventory
+  hosts: all
+  connection: local
+  tasks:
+    - name: Get the CDO inventory for this tenant
+      cisco.cdo.device_inventory:
+        api_key: "{{ lookup('ansible.builtin.env', 'CDO_API_KEY') }}"
+        region: "{{ lookup('ansible.builtin.env', 'CDO_REGION') }}"
+        get:
+          device_type: "connector"
+      register: inventory
+      failed_when: (inventory.stderr is defined) and (inventory.stderr | length > 0)
+
+    - name: Print inventory results
+      when: inventory.cdo is defined
+      ansible.builtin.debug:
+        msg:
+          "{{ inventory.cdo }}"

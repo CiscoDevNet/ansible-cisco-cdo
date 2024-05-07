@@ -6,8 +6,7 @@
       cisco.cdo.device_inventory:
         api_key: "{{ lookup('ansible.builtin.env', 'CDO_API_KEY') }}"
         region: "{{ lookup('ansible.builtin.env', 'CDO_REGION') }}"
-        get:
-          device_type: "all"
+        get: {} # use {} when there are no parameters for our inventory get
       register: inventory
       failed_when: (inventory.stderr is defined) and (inventory.stderr | length > 0)
 

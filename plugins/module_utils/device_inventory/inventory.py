@@ -37,6 +37,33 @@ class Inventory:
         self.endpoint = endpoint
         self.changed = False
 
+    # BEGIN Public API refactor
+
+    # TODO: Move connectors to it's own module.....
+    def get_connectors(self):
+        path = f"{CDOAPI.CONNECTORS.value}?limit={self.module_params.get('limit')}&offset={self.module_params.get('offset')}"
+        if self.module_params.get("filter"):
+            path = f"{path}&q={self.module_params.get('filter')}"  # Lucene Query Syntax filtering. e.g. name:CDO_SDC-1
+        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
+
+    def get_connector(self, uid):
+        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.CONNECTORS.value}/{uid}")
+
+    def get_devices(self):
+        """Public API: Return a list of the full CDO device inventory"""
+        path = (
+            f"{CDOAPI.DEVICES.value}?limit={self.module_params.get('limit')}&offset={self.module_params.get('offset')}"
+        )
+        if self.module_params.get("filter"):
+            path = f"{path}&q={self.module_params.get('filter')}"  # Lucene Query Syntax filtering. e.g. name:MY_ASA
+        logger.debug(f"get request path: {path}")
+        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
+
+    def get_device(self, uid: str):
+        """Given a device uid, retrieve the specific device model of the device"""
+        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.DEVICES.value}/{uid}")
+
+    # END Public API refactor
     def is_device_in_sync(self, device_info: dict) -> bool:
         "Check to see if the device is out of sync or if there was an OOB Change"
         if device_info.get("configState") != "SYNCED" or device_info.get("oobDetectionState") == "OOB_CHANGE_DETECTED":
@@ -65,20 +92,6 @@ class Inventory:
     def get_specific_device(self, uid: str) -> str:
         """Given a device uid, retrieve the device specific details"""
         path = CDOAPI.SPECIFIC_DEVICE.value.replace("{uid}", uid)
-        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
-
-    def get_device(self, uid: str):
-        """Given a device uid, retrieve the specific device model of the device"""
-        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.DEVICES.value}/{uid}")
-
-    def get_devices(self):
-        """Public API: Return a list of the full CDO device inventory"""
-        path = (
-            f"{CDOAPI.DEVICES.value}?limit={self.module_params.get('limit')}&offset={self.module_params.get('offset')}"
-        )
-        if self.module_params.get("filter"):
-            path = f"{path}&q={self.module_params.get('filter')}"  # Lucene Query Syntax filtering. e.g. name:MY_ASA
-        logger.debug(f"get request path: {path}")
         return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
 
     def get_cdfmc(self):

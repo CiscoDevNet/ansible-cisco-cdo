@@ -19,11 +19,10 @@ INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
     "get": {
         "type": "dict",
         "options": {
-            "uid": {"type": "str"},
-            "filter": {"type": "str"},
-            "limit": {"type": "int", "default": 50},
-            "offset": {"type": "int", "default": 0},
-            "device_type": {"default": "all", "choices": ["all", "asa", "ios", "ftd", "fmc"]},
+            "uid": {"type": "str"},  # If we specify a UID, only return a device that matches that UID
+            "filter": {"type": "str"},  # We can use Lucene Query Syntax like name:London-Office-ASA
+            "limit": {"type": "int", "default": 50},  # Only return this many devices (paging)
+            "offset": {"type": "int", "default": 0},  # Start at this index (paging)
         },
     },
     "add": {
@@ -51,19 +50,16 @@ INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
                     "password": {"type": "str"},
                 },
             },
-            "asa_ios": {
+            "asa": {
                 "type": "dict",
                 "options": {
-                    "device_name": {"required": True, "type": "str"},
-                    "ipv4": {"required": True, "type": "str"},
-                    "mgmt_port": {"default": 443, "type": "int"},
-                    "sdc": {"required": True, "type": "str"},
+                    "name": {"required": True, "type": "str"},
+                    "device_address": {"required": True, "type": "str"},  # host:port
+                    "connector_type": {"required": True, "type": "str", "choices": ["cdg", "sdc"]},
+                    "connector_name": {"required": True, "type": "str"},
                     "username": {"required": True, "type": "str"},
                     "password": {"required": True, "type": "str"},
-                    "ignore_cert": {"default": False, "type": "bool"},
-                    "device_type": {"default": "asa", "choices": ["asa", "ios"], "type": "str"},
-                    "retry": {"default": 10, "type": "int"},
-                    "delay": {"default": 1, "type": "int"},
+                    "ignore_certificate": {"default": False, "type": "bool"},
                 },
             },
         },

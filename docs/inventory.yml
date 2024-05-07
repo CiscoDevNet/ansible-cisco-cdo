@@ -3,28 +3,20 @@ CDO_cisco_tenant_name:
   hosts:
     Austin:
       device_type: asa
-      ipv4: 172.30.4.101
-      mgmt_port: 8443
-      sdc: '{{ lookup("env", "SDC") }}'
+      connector_type: sdc
+      connector_name: '{{ lookup("env", "SDC") }}'
+      device_address: 172.30.4.101:8443
       username: '{{ lookup("env", "ASA_USERNAME") }}'
       password: '{{ lookup("env", "ASA_PASSWORD") }}'
-      ignore_cert: true
+      ignore_certificate: true
     Amarillo:
       device_type: asa
-      ipv4: 172.30.4.119
-      mgmt_port: 8443
-      sdc: '{{ lookup("env", "SDC") }}'
+      connector_type: sdc
+      connector_name: '{{ lookup("env", "SDC") }}'
+      device_address: 172.30.4.119:8443
       username: '{{ lookup("env", "ASA_USERNAME") }}'
       password: '{{ lookup("env", "ASA_PASSWORD") }}'
-      ignore_cert: true
-    Austin-CSR-1000v:
-      device_type: ios
-      ipv4: 172.30.4.250
-      mgmt_port: 22
-      sdc: '{{ lookup("env", "SDC") }}'
-      username: '{{ lookup("env", "IOS_USERNAME") }}'
-      password: '{{ lookup("env", "IOS_PASSWORD") }}'
-      ignore_cert: true
+      ignore_certificate: true
     ElPaso:
       device_type: ftd
       onboard_method: cli

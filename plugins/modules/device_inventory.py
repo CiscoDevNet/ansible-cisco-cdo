@@ -343,7 +343,6 @@ def main():
         try:
             inventory_client = Inventory(module.params.get("get"), http_session, endpoint)
             if module.params.get("get").get("uid"):
-                # We should detect this based on the Inventory.module_params no?
                 result["cdo"] = inventory_client.get_device(module.params.get("get").get("uid"))
             else:
                 result["cdo"] = inventory_client.get_devices()
@@ -367,10 +366,10 @@ def main():
                 result["stderr"] = f"ERROR: {e.message}"
                 result["changed"] = False
                 result["failed"] = True
-        if module.params.get("add", {}).get("asa_ios"):
+        if module.params.get("add", {}).get("asa"):
             try:
-                asa_ios_client = ASA_IOS_Inventory(module.params.get("add", {}).get("asa_ios"), http_session, endpoint)
-                result["cdo"] = normalize_device_output(asa_ios_client.add_asa_ios())
+                asa_client = ASA_IOS_Inventory(module.params.get("add", {}).get("asa"), http_session, endpoint)
+                result["cdo"] = normalize_device_output(asa_client.add_asa_ios())
                 result["changed"] = True
             except DuplicateObject as e:
                 result["cdo"] = f"Device Not added: {e.message}"

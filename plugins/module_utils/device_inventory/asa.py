@@ -86,8 +86,9 @@ class ASA_IOS_Inventory(Inventory):
             self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.DEVICES.value}/{uid}", data=data
         )
 
-    def add_asa_ios(self):
-        """Add ASA or IOS device to CDO"""
+    def add_asa(self):
+        """Add ASA device to CDO"""
+        # Refactor get lar list
         lar_list = self.get_lar_list()
         if not lar_list:
             raise (SDCNotFound("Could not find SDC"))
