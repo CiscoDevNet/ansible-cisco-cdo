@@ -16,10 +16,13 @@ COMMON_SPEC = {
 #############################
 # Inventory
 INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
-    "gather": {
+    "get": {
         "type": "dict",
         "options": {
+            "uid": {"type": "str"},
             "filter": {"type": "str"},
+            "limit": {"type": "int", "default": 50},
+            "offset": {"type": "int", "default": 0},
             "device_type": {"default": "all", "choices": ["all", "asa", "ios", "ftd", "fmc"]},
         },
     },
@@ -74,7 +77,7 @@ INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
     },
 }
 
-INVENTORY_REQUIRED_ONE_OF = ["gather", "add", "delete"]
+INVENTORY_REQUIRED_ONE_OF = ["get", "add", "delete"]
 INVENTORY_MUTUALLY_EXCLUSIVE = []
 INVENTORY_REQUIRED_TOGETHER = []
 INVENTORY_REQUIRED_IF = []

@@ -14,11 +14,25 @@ import urllib.parse
 import requests
 import uuid
 
+# fmt: off
+# Remove for publishing....
+import logging
+logging.basicConfig()
+logger = logging.getLogger('inventory')
+fh = logging.FileHandler('/tmp/inventory.log')
+fh.setLevel(logging.DEBUG)
+logger.setLevel(logging.DEBUG)
+logger.addHandler(fh)
+logger.debug("Logger started......")
+# fmt: on
+
 
 class Inventory:
     """Base class for CDO inventory operations"""
+
     def __init__(self, module_params: dict, http_session: requests.session, endpoint: str):
         self.module_params = module_params
+        logger.debug(f"module parameters: {self.module_params}")
         self.http_session = http_session
         self.endpoint = endpoint
         self.changed = False
@@ -57,6 +71,16 @@ class Inventory:
         """Given a device uid, retrieve the specific device model of the device"""
         return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.DEVICES.value}/{uid}")
 
+    def get_devices(self):
+        """Public API: Return a list of the full CDO device inventory"""
+        path = (
+            f"{CDOAPI.DEVICES.value}?limit={self.module_params.get('limit')}&offset={self.module_params.get('offset')}"
+        )
+        if self.module_params.get("filter"):
+            path = f"{path}&q={self.module_params.get('filter')}"  # Lucene Query Syntax filtering. e.g. name:MY_ASA
+        logger.debug(f"get request path: {path}")
+        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
+
     def get_cdfmc(self):
         """Get the cdFMC object for this tenant if one exists"""
         query = CDOQuery.get_cdfmc_query()
@@ -76,14 +100,6 @@ class Inventory:
         return CDORequests.post(
             self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.WORKSET.value}", data=data
         )
-
-    def gather_inventory(self, limit: int = 50, offset: int = 0) -> str:
-        """Get CDO inventory"""
-        query = CDOQuery.get_inventory_query(self.module_params)
-        q = urllib.parse.quote_plus(query["q"])
-        r = urllib.parse.quote_plus(query["r"])
-        path = f"{CDOAPI.DEVICES.value}?limit={limit}&offset={offset}&q={q}&resolve={r}"
-        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
 
     def get_cdfmc_access_policy_list(
         self,

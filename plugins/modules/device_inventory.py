@@ -32,7 +32,7 @@ options:
       - eu
       - apj
     default: us
-  gather:
+  get:
     description: >-
       This option gathers inventory information from CDO and returns things like
       serial number, code version, uptime, etc.
@@ -222,7 +222,7 @@ EXAMPLES = r"""
       cisco.cdo.device_inventory:
         api_key: "{{ lookup('ansible.builtin.env', 'CDO_API_KEY') }}"
         region: "us"
-        gather:
+        get:
           device_type: "all"
 
 - name: Add FTD CDO inventory via CLI or LTP
@@ -336,14 +336,21 @@ def main():
     )
     endpoint = CDORegions[module.params.get("region")].value
     http_session = CDORequests.create_session(module.params.get("api_key"), __version__)
+
     # Get inventory from CDO and return a list of dict(s) - Devices and attributes
-    if module.params.get("gather"):
+    # See plugins/module_utils/args_common.py for possible parameters
+    if module.params.get("get"):
         try:
-            inventory_client = Inventory(module.params.get("gather"), http_session, endpoint)
-            result["cdo"] = normalize_device_output(inventory_client.gather_inventory())
+            inventory_client = Inventory(module.params.get("get"), http_session, endpoint)
+            if module.params.get("get").get("uid"):
+                # We should detect this based on the Inventory.module_params no?
+                result["cdo"] = inventory_client.get_device(module.params.get("get").get("uid"))
+            else:
+                result["cdo"] = inventory_client.get_devices()
             result["changed"] = False
         except (CredentialsFailure, APIError) as e:
             result["stderr"] = f"ERROR: {e.message}"
+
     # Add devices to CDO inventory and return a json dictionary of the new device attributes
     if module.params.get("add"):
         if module.params.get("add", {}).get("ftd"):
@@ -373,7 +380,7 @@ def main():
                 result["stderr"] = f"ERROR: {e.message}"
                 result["changed"] = False
                 result["failed"] = True
-    if module.params.get("delete"):# Delete an ASA, FTD, or IOS device from CDO/cdFMC
+    if module.params.get("delete"):  # Delete an ASA, FTD, or IOS device from CDO/cdFMC
         try:
             delete_client = DeleteInventory(module.params.get("delete"), http_session, endpoint)
             delete_client.delete_device()
@@ -382,7 +389,7 @@ def main():
             result["cdo"] = f"Device Not deleted: {e.message}"
             result["changed"] = False
             result["failed"] = False
-        except (TooManyMatches) as e:
+        except TooManyMatches as e:
             result["stderr"] = f"ERROR: {e.message}"
 
     module.exit_json(**result)

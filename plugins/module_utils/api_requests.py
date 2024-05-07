@@ -11,13 +11,25 @@ from enum import Enum
 from functools import wraps
 from .errors import DuplicateObject, APIError, DeviceNotFound, CredentialsFailure
 
+# fmt: off
+# Remove for publishing....
+import logging
+logging.basicConfig()
+logger = logging.getLogger('requests')
+fh = logging.FileHandler('/tmp/requests.log')
+fh.setLevel(logging.DEBUG)
+logger.setLevel(logging.DEBUG)
+logger.addHandler(fh)
+logger.debug("requests logger started......")
+# fmt: on
+
 
 class CDORegions(Enum):
     """CDO API Endpoints by Region"""
 
-    us = "www.defenseorchestrator.com"
-    eu = "www.defenseorchestrator.eu"
-    apj = "apj.cdo.cisco.com"
+    us = "edge.us.cdo.cisco.com"
+    eu = "edge.eu.cdo.cisco.com"
+    apj = "edge.apj.cdo.cisco.com"
 
 
 class CDOAPIWrapper(object):
