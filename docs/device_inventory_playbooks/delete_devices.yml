@@ -13,18 +13,12 @@
       register: device_details
       failed_when: ((device_details.stderr is defined) and (device_details.stderr | length > 0)) or (device_details.cdo.count != 1)
 
-    - name: Print device details
-      when: device_details['cdo'] is defined
-      ansible.builtin.debug:
-        msg: "UID to Delete: {{ device_details.cdo['items'][0].uid }}"
-
     - name: Delete devices from CDO inventory
       cisco.cdo.device_inventory:
         api_key: "{{ lookup('ansible.builtin.env', 'CDO_API_KEY') }}"
         region: "{{ lookup('ansible.builtin.env', 'CDO_REGION') }}"
         delete:
           device_uid: "{{ device_details.cdo['items'][0].uid }}"
-          device_type: "{{ hostvars[inventory_hostname].device_type }}"
       register: deleted_device
       failed_when: (deleted_device.stderr is defined) and (deleted_device.stderr | length > 0)
 
