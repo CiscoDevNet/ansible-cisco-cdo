@@ -391,7 +391,7 @@ def main():
     if module.params.get("delete"):  # Delete an ASA, FTD, or IOS device from CDO/cdFMC
         try:
             delete_client = DeleteInventory(module.params.get("delete"), http_session, endpoint)
-            delete_client.delete_device()
+            result["cdo"] = delete_client.delete_device()
             result["changed"] = True
         except DeviceNotFound as e:
             result["cdo"] = f"Device Not deleted: {e.message}"

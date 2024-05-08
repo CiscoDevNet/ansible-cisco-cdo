@@ -102,6 +102,7 @@ class CDORequests:
         logger.debug(f"URL: {url}/{path}")
         logger.debug(f"request headers: {result.request.headers}")
         logger.debug(f"request body: {result.request.body}")
+
         logger.debug(f"reason: {result.reason}")
         logger.debug(f"POST RESULT: {result.text}")
         result.raise_for_status()

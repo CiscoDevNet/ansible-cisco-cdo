@@ -67,7 +67,7 @@ INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
     "delete": {
         "type": "dict",
         "options": {
-            "device_name": {"required": True, "type": "str"},
+            "device_uid": {"required": True, "type": "str"},
             "device_type": {"required": True, "choices": ["asa", "ios", "ftd"], "type": "str"},
         },
     },
