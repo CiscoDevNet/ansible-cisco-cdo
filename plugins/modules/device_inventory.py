@@ -282,7 +282,7 @@ import json
 from ansible_collections.cisco.cdo.plugins.module_utils.api_requests import CDORegions, CDORequests
 from ansible_collections.cisco.cdo.plugins.module_utils._version import __version__
 from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.ftd import FTDInventory
-from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.asa import ASA_IOS_Inventory
+from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.asa import ASA_Inventory
 from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.delete import DeleteInventory
 from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.inventory import Inventory
 from ansible_collections.cisco.cdo.plugins.module_utils.cdo_models import ASA_IOS, FTD, FMC
@@ -296,7 +296,8 @@ from ansible_collections.cisco.cdo.plugins.module_utils.errors import (
     DeviceUnreachable,
     APIError,
     CredentialsFailure,
-    TooManyMatches
+    TooManyMatches,
+    OnboardingFailed
 )
 from ansible_collections.cisco.cdo.plugins.module_utils.args_common import (
     INVENTORY_ARGUMENT_SPEC,
@@ -368,14 +369,22 @@ def main():
                 result["failed"] = True
         if module.params.get("add", {}).get("asa"):
             try:
-                asa_client = ASA_IOS_Inventory(module.params.get("add", {}).get("asa"), http_session, endpoint)
-                result["cdo"] = normalize_device_output(asa_client.add_asa_ios())
+                asa_client = ASA_Inventory(module.params.get("add", {}).get("asa"), http_session, endpoint)
+                result["cdo"] = asa_client.add_asa()
+                # result["cdo"] = normalize_device_output(asa_client.add_asa_ios())
                 result["changed"] = True
             except DuplicateObject as e:
                 result["cdo"] = f"Device Not added: {e.message}"
                 result["changed"] = False
                 result["failed"] = False
-            except (SDCNotFound, InvalidCertificate, DeviceUnreachable, CredentialsFailure, APIError) as e:
+            except (
+                SDCNotFound,
+                InvalidCertificate,
+                DeviceUnreachable,
+                CredentialsFailure,
+                APIError,
+                OnboardingFailed,
+            ) as e:
                 result["stderr"] = f"ERROR: {e.message}"
                 result["changed"] = False
                 result["failed"] = True

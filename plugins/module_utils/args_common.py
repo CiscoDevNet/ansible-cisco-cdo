@@ -54,8 +54,8 @@ INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
                 "type": "dict",
                 "options": {
                     "name": {"required": True, "type": "str"},
-                    "device_address": {"required": True, "type": "str"},  # host:port
-                    "connector_type": {"required": True, "type": "str", "choices": ["cdg", "sdc"]},
+                    "device_address": {"required": True, "type": "str"},
+                    "connector_type": {"type": "str", "choices": ["cdg", "sdc"], "default": "cdg"},
                     "connector_name": {"required": True, "type": "str"},
                     "username": {"required": True, "type": "str"},
                     "password": {"required": True, "type": "str"},
@@ -76,7 +76,9 @@ INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
 INVENTORY_REQUIRED_ONE_OF = ["get", "add", "delete"]
 INVENTORY_MUTUALLY_EXCLUSIVE = []
 INVENTORY_REQUIRED_TOGETHER = []
-INVENTORY_REQUIRED_IF = []
+INVENTORY_REQUIRED_IF = [
+    ("connector_type", "sdc", ("connector_name")),
+]
 
 #############################
 # Network Objects

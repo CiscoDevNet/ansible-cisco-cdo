@@ -16,7 +16,7 @@
             device_address: "{{ hostvars[inventory_hostname].device_address }}"
             username: "{{ hostvars[inventory_hostname].username }}"
             password: "{{ hostvars[inventory_hostname].password }}"
-            ignore_certificate: "{{ hostvars[inventory_hostname].ignore_cert }}"
+            ignore_certificate: "{{ hostvars[inventory_hostname].ignore_certificate }}"
       register: added_device
       failed_when: (added_device.stderr is defined) and (added_device.stderr | length > 0)
 

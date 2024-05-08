@@ -14,7 +14,9 @@ class CDOAPI(Enum):
     SVCS = "aegis/rest/v1/services"
     DEVICES = f"{API_PREFIX}/inventory/devices"
     CONNECTORS = f"{API_PREFIX}/connectors/sdcs"
+    ASAS = f"{API_PREFIX}/inventory/devices/asas"
 
+    # Below to be refactored
     WORKSET = f"{SVCS}/common/workingset"
     FTDS = f"{SVCS}/firepower/ftds"
     FMC = f"{SVCS}/fmc/appliance"

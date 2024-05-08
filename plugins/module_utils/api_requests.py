@@ -9,7 +9,7 @@ __metaclass__ = type
 import requests
 from enum import Enum
 from functools import wraps
-from .errors import DuplicateObject, APIError, DeviceNotFound, CredentialsFailure
+from .errors import DuplicateObject, APIError, DeviceNotFound, CredentialsFailure, InsufficientPrivileges
 
 # fmt: off
 # Remove for publishing....
@@ -47,9 +47,11 @@ class CDOAPIWrapper(object):
                 return fn(*args, **kwargs)
             except requests.HTTPError as ex:
                 if ex.response.status_code == 404:
-                    raise DeviceNotFound("404 Device Not Found")
+                    raise DeviceNotFound("404 Not Found")
                 elif ex.response.status_code == 401:
                     raise CredentialsFailure("API Key was rejected by CDO API")
+                elif ex.response.status_code == 403:
+                    raise InsufficientPrivileges("User does not have sufficient privileges to perform this operation")
                 elif ex.response.status_code in range(400, 600):
                     if "Duplicate" in ex.response.text:
                         raise DuplicateObject(ex.response.text)
@@ -66,7 +68,7 @@ class CDORequests:
         http_session = requests.Session()
         http_session.headers = {
             "Authorization": f"Bearer {token.strip()}",
-            "Accept": "*/*",
+            "Accept": "application/json",
             "Content-Type": "application/json",
             "User-Agent": f"AnsibleCDOModule/{version}",
         }
@@ -96,6 +98,12 @@ class CDORequests:
         """Given the CDO endpoint, path, and query, post the json data and return the json payload from the API"""
         uri = url if path is None else f"{url}/{path}"
         result = http_session.post(url=uri, params=query, json=data)
+        logger.debug(f"data {data}")
+        logger.debug(f"URL: {url}/{path}")
+        logger.debug(f"request headers: {result.request.headers}")
+        logger.debug(f"request body: {result.request.body}")
+        logger.debug(f"reason: {result.reason}")
+        logger.debug(f"POST RESULT: {result.text}")
         result.raise_for_status()
         if result.text and result.status_code in range(200, 300):
             return result.json()
