@@ -31,9 +31,8 @@ INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
             "ftd": {
                 "type": "dict",
                 "options": {
-                    "retry": {"type": "int", "required": False, "default": 10},
-                    "delay": {"type": "int", "required": False, "default": 1},
                     "device_name": {"required": True, "type": "str"},
+                    "device_type": {"default": "CDFMC_MANAGED_FTD", "type": "str"},
                     "onboard_method": {"default": "cli", "choices": ["cli", "ltp"], "type": "str"},
                     "access_control_policy": {"default": "Default Access Control Policy", "type": "str"},
                     "is_virtual": {"default": False, "type": "bool"},

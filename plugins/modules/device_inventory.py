@@ -297,7 +297,8 @@ from ansible_collections.cisco.cdo.plugins.module_utils.errors import (
     APIError,
     CredentialsFailure,
     TooManyMatches,
-    OnboardingFailed
+    OnboardingFailed,
+    CreateDeviceTimeout
 )
 from ansible_collections.cisco.cdo.plugins.module_utils.args_common import (
     INVENTORY_ARGUMENT_SPEC,
@@ -307,22 +308,6 @@ from ansible_collections.cisco.cdo.plugins.module_utils.args_common import (
 )
 from ansible.module_utils.basic import AnsibleModule
 # fmt: on
-
-
-def normalize_device_output(results: list):
-    """From the json data returned from the CDO API, use the models defined in
-    module_utils/cdo_models.py to determine what data we return to the calling playbook"""
-    results = [results] if isinstance(results, dict) else results  # we expect a list
-    normalized_devices = list()
-    if results:
-        for device in results:
-            if device.get("deviceType") == "ASA" or device.get("deviceType") == "IOS":
-                normalized_devices.append(ASA_IOS.from_json(json.dumps(device)).to_dict())
-            elif device.get("deviceType") == "FTDC":
-                normalized_devices.append(FTD.from_json(json.dumps(device)).to_dict())
-            elif device.get("deviceType") == "FMCE":
-                normalized_devices.append(FMC.from_json(json.dumps(device)).to_dict())
-    return normalized_devices
 
 
 def main():
@@ -351,19 +336,19 @@ def main():
         except (CredentialsFailure, APIError) as e:
             result["stderr"] = f"ERROR: {e.message}"
 
-    # Add devices to CDO inventory and return a json dictionary of the new device attributes
+    # Add devices to CDO inventory
     if module.params.get("add"):
         if module.params.get("add", {}).get("ftd"):
             ftd_client = FTDInventory(module.params.get("add", {}).get("ftd"), http_session, endpoint)
             try:
-                add_result = ftd_client.add_ftd()
-                result["cdo"] = normalize_device_output(add_result)
+                ftd_create_transaction = ftd_client.create_ftd()
+                result["cdo"] = ftd_client.register_ftd(ftd_create_transaction.get("entityUid"))
                 result["changed"] = True
             except DuplicateObject as e:
                 result["cdo"] = f"Device Not added: {e.message}"
                 result["changed"] = False
                 result["failed"] = False
-            except (AddDeviceFailure, DeviceNotFound, ObjectNotFound, CredentialsFailure) as e:
+            except (AddDeviceFailure, DeviceNotFound, ObjectNotFound, CredentialsFailure, CreateDeviceTimeout) as e:
                 result["stderr"] = f"ERROR: {e.message}"
                 result["changed"] = False
                 result["failed"] = True
@@ -371,7 +356,6 @@ def main():
             try:
                 asa_client = ASA_Inventory(module.params.get("add", {}).get("asa"), http_session, endpoint)
                 result["cdo"] = asa_client.add_asa()
-                # result["cdo"] = normalize_device_output(asa_client.add_asa_ios())
                 result["changed"] = True
             except DuplicateObject as e:
                 result["cdo"] = f"Device Not added: {e.message}"

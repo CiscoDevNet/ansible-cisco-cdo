@@ -8,12 +8,18 @@ __metaclass__ = type
 
 # fmt: off
 import requests
-import base64
+import urllib.parse
 from time import sleep
 from ansible_collections.cisco.cdo.plugins.module_utils.api_endpoints import CDOAPI
 from ansible_collections.cisco.cdo.plugins.module_utils.api_requests import CDORequests
 from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.inventory import Inventory
-from ansible_collections.cisco.cdo.plugins.module_utils.errors import DeviceNotFound, AddDeviceFailure, DuplicateObject, ObjectNotFound
+from ansible_collections.cisco.cdo.plugins.module_utils.errors import (
+    DeviceNotFound,
+    AddDeviceFailure,
+    DuplicateObject,
+    ObjectNotFound,
+    CreateDeviceTimeout
+)
 # fmt: on
 
 
@@ -26,99 +32,116 @@ class FTDInventory(Inventory):
         self.endpoint = endpoint
         self.changed = False
 
-    def new_ftd_polling(self, uid: str):
-        """Check that the new FTD specific device has been created before attempting move to the onboarding step"""
-        for i in range(self.module_params.get("retry")):
-            try:
-                return self.get_specific_device(uid)
-            except DeviceNotFound:
-                sleep(self.module_params.get("delay"))
-                continue
-        raise AddDeviceFailure(f"Failed to add FTD {self.module_params.get('device_name')}")
-
-    def update_ftd_device(self, uid: str, data: dict):
-        """Update an FTD object"""
-        return CDORequests.put(
-            self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.FTDS.value}/{uid}", data=data
+    def get_cdfmc_domains(self):
+        """Return cdFMC domains"""
+        # TODO: Remove once CDO API returns the global domain
+        return CDORequests.get(
+            self.http_session,
+            f"https://{self.endpoint}",
+            path=f"{CDOAPI.CDFMC_PROXY.value}/api/fmc_platform/v1/info/domain",
         )
 
-    def add_ftd_ltp(self, ftd_device: dict, fmc_uid: str):
-        """Onboard an FTD to cdFMC using LTP (serial number onboarding)"""
-        if not self.inventory_count(filter=f"serial:{self.module_params.get('serial')}") and not self.inventory_count(
-            filter=f"name:{self.module_params.get('serial')}"
-        ):
-            ftd_device["larType"] = "CDG"
-            ftd_device["name"] = self.module_params.get("device_name")
-            ftd_device["serial"] = self.module_params.get("serial")
-            if self.module_params.get("password"):  # Set the initial admin password
-                ftd_device["sseDeviceSerialNumberRegistration"] = dict(
-                    initialProvisionData=(
-                        base64.b64encode(f'{{"nkey": "{self.module_params.get("password")}"}}'.encode("ascii")).decode(
-                            "ascii"
-                        )
-                    ),
-                    sudiSerialNumber=self.module_params.get("serial"),
-                )
-            else:  # initial password has already been set by the CLI
-                ftd_device["sseDeviceSerialNumberRegistration"] = dict(
-                    initialProvisionData=base64.b64encode('{"nkey":""}'.encode("ascii")).decode("ascii"),
-                    sudiSerialNumber=self.module_params.get("serial"),
-                )
-            ftd_device["sseEnabled"] = True
-            new_ftd_device = CDORequests.post(
-                self.http_session, f"https://{self.endpoint}", path=CDOAPI.DEVICES.value, data=ftd_device
-            )
-            ftd_specific_device = self.new_ftd_polling(new_ftd_device["uid"])
-            new_ftd_device = self.get_device(new_ftd_device["uid"])
-            CDORequests.put(
-                self.http_session,
-                f"https://{self.endpoint}",
-                path=f"{CDOAPI.FTDS.value}/{ftd_specific_device['uid']}",
-                data={"queueTriggerState": "SSE_CLAIM_DEVICE"},
-            )  # Trigger device claiming
-            return new_ftd_device
+    def _get_fmc_global_domain(self, domains: dict):
+        """Given a list of FMC domain, return the domainId of the global domain"""
+        # TODO: Remove once CDO API returns the global domain
+        for domain in domains.get("items"):
+            if domain.get("name").lower() == "global":
+                return domain.get("uuid")
 
-        else:
-            raise DuplicateObject(f"Device with serial number {self.module_params.get('serial')} exists in tenant")
+    def get_cdfmc_access_policy_list(self, domain_id: str, name=""):
+        """Return a list of access-policies on the cdFMC"""
+        query = {}
+        path = f"{CDOAPI.CDFMC_PROXY.value}/api/fmc_config/v1/domain/{domain_id}/policy/accesspolicies"
+        # The CDO proxy api is not handling query params correct yet
+        # when it does we can do a better search....
+        # if name:
+        #     path = f"{path}?name={urllib.parse.quote(name)}"
+        result = CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
+        for acl in result.get("items"):
+            if acl.get("name").lower() == name.lower():
+                return acl
 
-    def add_ftd(self):
+    def create_ftd(self, manager="CDFMC"):
         """Add an FTD to CDO via CLI or LTP process"""
         try:
-            cdfmc = self.get_cdfmc()
-            cdfmc_specific_device = self.get_specific_device(cdfmc["uid"])
-            access_policy = self.get_cdfmc_access_policy_list(
-                cdfmc["host"],
-                cdfmc_specific_device["domainUid"],
-                access_list_name=self.module_params.get("access_control_policy"),
+            if manager == "CDFMC":
+                cdfmc_domain = self._get_fmc_global_domain(self.get_cdfmc_domains())
+
+                access_policy = self.get_cdfmc_access_policy_list(
+                    cdfmc_domain, name=self.module_params.get("access_control_policy")
+                )
+            data = {
+                "name": self.module_params.get("device_name"),
+                "licenses": self.module_params.get("license"),
+                "performanceTier": self.module_params.get("performance_tier"),
+                "virtual": self.module_params.get("is_virtual"),
+                "deviceType": self.module_params.get("device_type"),
+                "fmcAccessPolicyUid": access_policy.get("id"),
+            }
+            transaction = self.poll_create_ftd(
+                CDORequests.post(self.http_session, f"https://{self.endpoint}", path=CDOAPI.FTDS.value, data=data)
             )
+            return transaction
         except DeviceNotFound as e:
             raise e
         except ObjectNotFound as e:
             raise e
 
-        # TODO: Get these from the fmc collection when it supports cdFMC
-        ftd_device = {
-            "name": self.module_params.get("device_name"),
-            "associatedDeviceUid": cdfmc["uid"],
-            "deviceType": "FTDC",
-            "model": False,
-            "state": "NEW",
-            "type": "devices",
-            "metadata": {
-                "accessPolicyName": access_policy["items"][0]["name"],
-                "accessPolicyUuid": access_policy["items"][0]["id"],
-                "license_caps": ",".join(self.module_params.get("license")),
-                "performanceTier": self.module_params.get("performance_tier"),
-            },
-        }
-        if self.module_params.get("onboard_method").lower() == "ltp":
-            return self.add_ftd_ltp(ftd_device, cdfmc["uid"])
-        else:
-            new_device = CDORequests.post(
-                self.http_session, f"https://{self.endpoint}", path=CDOAPI.DEVICES.value, data=ftd_device
-            )
-            specific_ftd_device = self.new_ftd_polling(new_device["uid"])
-            self.update_ftd_device(specific_ftd_device["uid"], {"queueTriggerState": "INITIATE_FTDC_ONBOARDING"})
-            return CDORequests.get(
-                self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.DEVICES.value}/{new_device['uid']}"
-            )
+    def register_ftd(self, ftd_uid):
+        path = ""
+        return CDORequests.post(
+            self.http_session,
+            f"https://{self.endpoint}",
+            path=f"{CDOAPI.FTDS.value}/register",
+            data={"ftdUid": ftd_uid},
+        )
+
+    def poll_create_ftd(self, transaction: dict):
+        timer = 0
+        while True:
+            status = CDORequests.get(self.http_session, transaction.get("transactionPollingUrl"))
+            if status["cdoTransactionStatus"] == "DONE":
+                return status
+            timer += 1
+            sleep(1)
+            if timer > 20:
+                raise CreateDeviceTimeout("Timeout waiting for CDO to create FTD device")
+
+    # def add_ftd_ltp(self, ftd_device: dict, fmc_uid: str):
+    #    """Onboard an FTD to cdFMC using LTP (serial number onboarding)"""
+    #    if not self.inventory_count(filter=f"serial:{self.module_params.get('serial')}") and not self.inventory_count(
+    #        filter=f"name:{self.module_params.get('serial')}"
+    #    ):
+    #        ftd_device["larType"] = "CDG"
+    #        ftd_device["name"] = self.module_params.get("device_name")
+    #        ftd_device["serial"] = self.module_params.get("serial")
+    #        if self.module_params.get("password"):  # Set the initial admin password
+    #            ftd_device["sseDeviceSerialNumberRegistration"] = dict(
+    #                initialProvisionData=(
+    #                    base64.b64encode(f'{{"nkey": "{self.module_params.get("password")}"}}'.encode("ascii")).decode(
+    #                        "ascii"
+    #                    )
+    #                ),
+    #                sudiSerialNumber=self.module_params.get("serial"),
+    #            )
+    #        else:  # initial password has already been set by the CLI
+    #            ftd_device["sseDeviceSerialNumberRegistration"] = dict(
+    #                initialProvisionData=base64.b64encode('{"nkey":""}'.encode("ascii")).decode("ascii"),
+    #                sudiSerialNumber=self.module_params.get("serial"),
+    #            )
+    #        ftd_device["sseEnabled"] = True
+    #        new_ftd_device = CDORequests.post(
+    #            self.http_session, f"https://{self.endpoint}", path=CDOAPI.DEVICES.value, data=ftd_device
+    #        )
+    #        ftd_specific_device = self.new_ftd_polling(new_ftd_device["uid"])
+    #        new_ftd_device = self.get_device(new_ftd_device["uid"])
+    #        CDORequests.put(
+    #            self.http_session,
+    #            f"https://{self.endpoint}",
+    #            path=f"{CDOAPI.FTDS.value}/{ftd_specific_device['uid']}",
+    #            data={"queueTriggerState": "SSE_CLAIM_DEVICE"},
+    #        )  # Trigger device claiming
+    #        return new_ftd_device
+    #
+    #    else:
+    #        raise DuplicateObject(f"Device with serial number {self.module_params.get('serial')} exists in tenant")
