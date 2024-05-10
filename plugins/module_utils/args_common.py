@@ -19,10 +19,10 @@ INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
     "get": {
         "type": "dict",
         "options": {
-            "uid": {"type": "str"},  # If we specify a UID, only return a device that matches that UID
-            "filter": {"type": "str"},  # We can use Lucene Query Syntax like name:London-Office-ASA
-            "limit": {"type": "int", "default": 50},  # Only return this many devices (paging)
-            "offset": {"type": "int", "default": 0},  # Start at this index (paging)
+            "uid": {"type": "str"},
+            "filter": {"type": "str"},
+            "limit": {"type": "int", "default": 50},
+            "offset": {"type": "int", "default": 0},
         },
     },
     "add": {

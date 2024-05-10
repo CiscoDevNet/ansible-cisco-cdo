@@ -1,5 +1,5 @@
 ---
-- name: Get device inventory details from CDO irrespective of the Ansible inventory
+- name: Get device inventory details from CDO regardless of the Ansible inventory file
   hosts: localhost
   tasks:
     - name: Get the CDO inventory for this tenant
