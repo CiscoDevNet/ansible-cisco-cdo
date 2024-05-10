@@ -50,7 +50,6 @@ class FTDInventory(Inventory):
 
     def get_cdfmc_access_policy_list(self, domain_id: str, name=""):
         """Return a list of access-policies on the cdFMC"""
-        query = {}
         path = f"{CDOAPI.CDFMC_PROXY.value}/api/fmc_config/v1/domain/{domain_id}/policy/accesspolicies"
         # The CDO proxy api is not handling query params correct yet
         # when it does we can do a better search....
@@ -88,7 +87,6 @@ class FTDInventory(Inventory):
             raise e
 
     def register_ftd(self, ftd_uid):
-        path = ""
         return CDORequests.post(
             self.http_session,
             f"https://{self.endpoint}",
@@ -98,14 +96,13 @@ class FTDInventory(Inventory):
 
     def poll_create_ftd(self, transaction: dict):
         timer = 0
-        while True:
+        while timer <= 20:
             status = CDORequests.get(self.http_session, transaction.get("transactionPollingUrl"))
             if status["cdoTransactionStatus"] == "DONE":
                 return status
             timer += 1
             sleep(1)
-            if timer > 20:
-                raise CreateDeviceTimeout("Timeout waiting for CDO to create FTD device")
+        raise CreateDeviceTimeout("Timeout waiting for CDO to create FTD device")
 
     # def add_ftd_ltp(self, ftd_device: dict, fmc_uid: str):
     #    """Onboard an FTD to cdFMC using LTP (serial number onboarding)"""

@@ -11,6 +11,7 @@
           # TODO: Filter on device type too!
           filter: "name:{{ inventory_hostname }}"
       register: device_details
+      # TODO: Fail when there are more than 1 match!
       failed_when: ((device_details.stderr is defined) and (device_details.stderr | length > 0)) or (device_details.cdo.count != 1)
 
     - name: Delete devices from CDO inventory

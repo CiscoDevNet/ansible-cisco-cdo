@@ -9,7 +9,7 @@ __metaclass__ = type
 from ansible_collections.cisco.cdo.plugins.module_utils.api_endpoints import CDOAPI
 from ansible_collections.cisco.cdo.plugins.module_utils.query import CDOQuery
 from ansible_collections.cisco.cdo.plugins.module_utils.api_requests import CDORequests
-from ansible_collections.cisco.cdo.plugins.module_utils.errors import DeviceNotFound, ObjectNotFound
+from ansible_collections.cisco.cdo.plugins.module_utils.errors import DeviceNotFound, ObjectNotFound, TooManyMatches
 import urllib.parse
 import requests
 import uuid
@@ -49,21 +49,31 @@ class Inventory:
     def get_connector(self, uid):
         return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.CONNECTORS.value}/{uid}")
 
-    def get_devices(self):
+    def get_devices(self, filter=None):
         """Public API: Return a list of the full CDO device inventory"""
         path = (
             f"{CDOAPI.DEVICES.value}?limit={self.module_params.get('limit')}&offset={self.module_params.get('offset')}"
         )
-        if self.module_params.get("filter"):
-            path = f"{path}&q={self.module_params.get('filter')}"  # Lucene Query Syntax filtering. e.g. name:MY_ASA
-        logger.debug(f"get request path: {path}")
+        if filter:
+            path = f"{path}&q={filter}"  # Lucene Query Syntax filtering. e.g. name:MY_ASA
         return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
 
     def get_device(self, uid: str):
         """Given a device uid, retrieve the specific device model of the device"""
         return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.DEVICES.value}/{uid}")
 
+    def delete_device(self):
+        """Delete a device by device uid or name"""
+        results = CDORequests.delete(
+            self.http_session,
+            f"https://{self.endpoint}",
+            path=f"{CDOAPI.DEVICES.value}/{self.module_params.get('device_uid')}",
+        )
+        return f"{results} - device deleted"
+
+    ########################
     # END Public API refactor
+
     def is_device_in_sync(self, device_info: dict) -> bool:
         "Check to see if the device is out of sync or if there was an OOB Change"
         if device_info.get("configState") != "SYNCED" or device_info.get("oobDetectionState") == "OOB_CHANGE_DETECTED":

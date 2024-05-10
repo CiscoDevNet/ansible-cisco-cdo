@@ -283,7 +283,6 @@ from ansible_collections.cisco.cdo.plugins.module_utils.api_requests import CDOR
 from ansible_collections.cisco.cdo.plugins.module_utils._version import __version__
 from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.ftd import FTDInventory
 from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.asa import ASA_Inventory
-from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.delete import DeleteInventory
 from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.inventory import Inventory
 from ansible_collections.cisco.cdo.plugins.module_utils.cdo_models import ASA_IOS, FTD, FMC
 from ansible_collections.cisco.cdo.plugins.module_utils.errors import (
@@ -323,20 +322,30 @@ def main():
     endpoint = CDORegions[module.params.get("region")].value
     http_session = CDORequests.create_session(module.params.get("api_key"), __version__)
 
-    # Get inventory from CDO and return a list of dict(s) - Devices and attributes
-    # See plugins/module_utils/args_common.py for possible parameters
+    # See plugins/module_utils/args_common.py for possible parameters for GET/ADD/DELETE Operations
+
+    ###################################
+    # GET Operations
     if module.params.get("get"):
         try:
             inventory_client = Inventory(module.params.get("get"), http_session, endpoint)
             if module.params.get("get").get("uid"):
-                result["cdo"] = inventory_client.get_device(module.params.get("get").get("uid"))
+                uid_search_result = inventory_client.get_device(module.params.get("get").get("uid"))
+                # Consistent output for a single device (by UID) & by filter/all devices
+                result["cdo"] = {
+                    "count": 1,
+                    "limit": module.params.get("get").get("limit"),
+                    "offset": module.params.get("get").get("offset"),
+                    "items": [uid_search_result],
+                }
             else:
-                result["cdo"] = inventory_client.get_devices()
+                result["cdo"] = inventory_client.get_devices(filter=module.params.get("get").get("filter"))
             result["changed"] = False
         except (CredentialsFailure, APIError) as e:
             result["stderr"] = f"ERROR: {e.message}"
 
-    # Add devices to CDO inventory
+    ###################################
+    # ADD Operations
     if module.params.get("add"):
         if module.params.get("add", {}).get("ftd"):
             ftd_client = FTDInventory(module.params.get("add", {}).get("ftd"), http_session, endpoint)
@@ -372,9 +381,12 @@ def main():
                 result["stderr"] = f"ERROR: {e.message}"
                 result["changed"] = False
                 result["failed"] = True
-    if module.params.get("delete"):  # Delete an ASA, FTD, or IOS device from CDO/cdFMC
+
+    ###################################
+    # DELETE Operations
+    if module.params.get("delete"):
         try:
-            delete_client = DeleteInventory(module.params.get("delete"), http_session, endpoint)
+            delete_client = Inventory(module.params.get("delete"), http_session, endpoint)
             result["cdo"] = delete_client.delete_device()
             result["changed"] = True
         except DeviceNotFound as e:
@@ -383,7 +395,8 @@ def main():
             result["failed"] = False
         except TooManyMatches as e:
             result["stderr"] = f"ERROR: {e.message}"
-
+            result["changed"] = False
+            result["failed"] = True
     module.exit_json(**result)
 
 
