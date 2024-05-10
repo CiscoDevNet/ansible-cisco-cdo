@@ -67,6 +67,11 @@ INVENTORY_ARGUMENT_SPEC = COMMON_SPEC | {
         "type": "dict",
         "options": {
             "device_uid": {"required": True, "type": "str"},
+            "device_type": {
+                "required": True,
+                "type": "str",
+                "choices": ["ASA", "CDFMC_MANAGED_FTD", "IOS", "SSH_DEVICE", "GENERIC_DEVICE", "MERAKI_MX"],
+            },
         },
     },
 }

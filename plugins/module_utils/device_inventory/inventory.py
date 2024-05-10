@@ -6,13 +6,13 @@ from __future__ import absolute_import, division, print_function
 
 __metaclass__ = type
 
+from time import sleep
 from ansible_collections.cisco.cdo.plugins.module_utils.api_endpoints import CDOAPI
-from ansible_collections.cisco.cdo.plugins.module_utils.query import CDOQuery
 from ansible_collections.cisco.cdo.plugins.module_utils.api_requests import CDORequests
-from ansible_collections.cisco.cdo.plugins.module_utils.errors import DeviceNotFound, ObjectNotFound, TooManyMatches
-import urllib.parse
+from ansible_collections.cisco.cdo.plugins.module_utils.errors import DeviceNotFound
 import requests
 import uuid
+
 
 # fmt: off
 # Remove for publishing....
@@ -62,14 +62,35 @@ class Inventory:
         """Given a device uid, retrieve the specific device model of the device"""
         return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.DEVICES.value}/{uid}")
 
+    def _poll_delete(self, transaction_url):
+        """Wait for the async transaction to complete"""
+        # TODO: Move to a generic helper collection
+        # TODO: Set a timeout and raise timeout error
+        while True:
+            transaction = CDORequests.get(self.http_session, transaction_url)
+            if transaction.get("cdoTransactionStatus") == "DONE":
+                return transaction
+            sleep(2)
+
     def delete_device(self):
         """Delete a device by device uid or name"""
-        results = CDORequests.delete(
-            self.http_session,
-            f"https://{self.endpoint}",
-            path=f"{CDOAPI.DEVICES.value}/{self.module_params.get('device_uid')}",
-        )
-        return f"{results} - device deleted"
+        if self.module_params.get("device_type").upper() == "CDFMC_MANAGED_FTD":
+            result = CDORequests.post(
+                self.http_session,
+                f"https://{self.endpoint}",
+                path=f"{CDOAPI.FTDS.value}/cdfmcManaged/{self.module_params.get('device_uid')}/delete",
+            )
+            if not result:
+                raise DeviceNotFound(f"Device with uid {self.module_params.get('device_uid')} not found")
+            # return self._poll_delete(result.get("transactionPollingUrl"))
+            return result
+        else:
+            result = CDORequests.delete(
+                self.http_session,
+                f"https://{self.endpoint}",
+                path=f"{CDOAPI.DEVICES.value}/{self.module_params.get('device_uid')}",
+            )
+        return result
 
     ########################
     # END Public API refactor
@@ -84,61 +105,3 @@ class Inventory:
         """Generate a random UUID"""
         raw_uuid = uuid.uuid4().hex
         return f"{raw_uuid[0:8]}-{raw_uuid[8:12]}-{raw_uuid[12:16]}-{raw_uuid[16:20]}-{raw_uuid[20:]}"
-
-    def get_lar_list(self):
-        """Return a list of lars (SDC/CDG from CDO)"""
-        path = CDOAPI.LARS.value
-        query = CDOQuery.get_lar_query(self.module_params)
-        if query is not None:
-            path = f"{path}?q={urllib.parse.quote_plus(query)}"
-        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
-
-    def inventory_count(self, filter: str = None):
-        """Given a filter criteria, return the number of devices that match the criteria"""
-        return CDORequests.get(
-            self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.DEVICES.value}?agg=count&q={filter}"
-        )["aggregationQueryResult"]
-
-    def get_specific_device(self, uid: str) -> str:
-        """Given a device uid, retrieve the device specific details"""
-        path = CDOAPI.SPECIFIC_DEVICE.value.replace("{uid}", uid)
-        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
-
-    def get_cdfmc(self):
-        """Get the cdFMC object for this tenant if one exists"""
-        query = CDOQuery.get_cdfmc_query()
-        response = CDORequests.get(
-            self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.DEVICES.value}?q={query['q']}"
-        )
-        if len(response) == 0:
-            raise DeviceNotFound("A cdFMC was not found in this tenant")
-        return response[0]
-
-    def working_set(self, uid: str):
-        """Return a working set object"""
-        data = {
-            "selectedModelObjects": [{"modelClassKey": "targets/devices", "uuids": [uid]}],
-            "workingSetFilterAttributes": [],
-        }
-        return CDORequests.post(
-            self.http_session, f"https://{self.endpoint}", path=f"{CDOAPI.WORKSET.value}", data=data
-        )
-
-    def get_cdfmc_access_policy_list(
-        self,
-        cdfmc_host: str,
-        domain_uid: str,
-        limit: int = 50,
-        offset: int = 0,
-        access_list_name=None,
-    ):
-        """Given the domain uuid of the cdFMC, retrieve the list of access policies"""
-        # TODO: use the FMC collection to retrieve this
-        self.http_session.headers["fmc-hostname"] = cdfmc_host
-        path = f"{CDOAPI.FMC_ACCESS_POLICY.value.replace('{domain_uid}', domain_uid)}"
-        path = f"{path}?{CDOQuery.get_cdfmc_policy_query(limit, offset, access_list_name)}"
-        response = CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
-        if response["paging"]["count"] == 0:
-            if access_list_name is not None:
-                raise ObjectNotFound(f"Access Policy {access_list_name} not found on cdFMC.")
-        return response

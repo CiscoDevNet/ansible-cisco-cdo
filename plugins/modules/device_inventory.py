@@ -390,7 +390,7 @@ def main():
             result["cdo"] = delete_client.delete_device()
             result["changed"] = True
         except DeviceNotFound as e:
-            result["cdo"] = f"Device Not deleted: {e.message}"
+            result["cdo"] = e.message
             result["changed"] = False
             result["failed"] = False
         except TooManyMatches as e:
