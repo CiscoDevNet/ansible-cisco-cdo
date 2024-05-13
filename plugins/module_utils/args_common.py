@@ -92,6 +92,7 @@ USERS_ARGUMENT_SPEC = COMMON_SPEC | {
             "filter": {"type": "str"},
             "limit": {"type": "int", "default": 50},
             "offset": {"type": "int", "default": 0},
+            "user_uid": {"type": "str"},
         },
     },
     "create": {

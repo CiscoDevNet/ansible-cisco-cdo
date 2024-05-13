@@ -17,7 +17,7 @@ from ansible_collections.cisco.cdo.plugins.module_utils.errors import (
 
 
 class Users:
-    """Base class for CDO inventory operations"""
+    """Base class for CDO user operations"""
 
     def __init__(self, module_params: dict, http_session: requests.session, endpoint: str):
         self.module_params = module_params
@@ -26,14 +26,19 @@ class Users:
         self.changed = False
 
     def get_users(self):
-        """Get a list of all users and attributes for the tennant associated with the presented API token"""
+        """Get a list of all users and attributes for the tenant associated with the presented API token"""
         path = f"{CDOAPI.USERS.value}?limit={self.module_params.get('limit')}&offset={self.module_params.get('offset')}"
         if self.module_params.get("filter"):
             path = f"{path}&q={self.module_params.get('filter')}"
         return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
 
+    def get_user(self):
+        """Get details for a user for the tenant associated with the presented API token"""
+        path = f"{CDOAPI.USERS.value}/{self.module_params.get('user_uid')}"
+        return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
+
     def create_user(self):
-        """Add a user for the tennant associated with the presented API token"""
+        """Add a user for the tenant associated with the presented API token"""
         data = {
             "name": self.module_params.get("name"),
             "role": self.module_params.get("role"),
@@ -42,7 +47,7 @@ class Users:
         return CDORequests.post(self.http_session, f"https://{self.endpoint}", path=CDOAPI.USERS.value, data=data)
 
     def delete_user(self):
-        """Delete a user by user id in the tennant associated with the presented API token"""
+        """Delete a user by user id in the tenant associated with the presented API token"""
         path = f"{CDOAPI.USERS.value}/{self.module_params.get('user_uid')}"
         return CDORequests.delete(self.http_session, f"https://{self.endpoint}", path=path)
 

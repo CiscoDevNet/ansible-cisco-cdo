@@ -69,7 +69,11 @@ def main():
     if module.params.get("get"):
         try:
             users_client = Users(module.params.get("get"), http_session, endpoint)
-            result["cdo"] = users_client.get_users()
+            if module.params.get("get").get("user_uid"):
+                result["cdo"] = users_client.get_user()
+            else:
+                result["cdo"] = users_client.get_users()
+
             result["changed"] = False
         except (CredentialsFailure, APIError) as e:
             result["stderr"] = f"ERROR: {e.message}"
