@@ -84,93 +84,65 @@ INVENTORY_REQUIRED_IF = [
 ]
 
 #############################
-# Network Objects
-NET_OBJS_ARGUMENT_SPEC = COMMON_SPEC | {
-    "gather": {
+# Users
+USERS_ARGUMENT_SPEC = COMMON_SPEC | {
+    "get": {
         "type": "dict",
         "options": {
-            "device_name": {"type": "str"},
-            "network": {"type": "str"},
-            "tags": {"type": "list"},
-            "limit": {"default": 50, "type": "int"},
-            "offset": {"default": 0, "type": "int"},
+            "filter": {"type": "str"},
+            "limit": {"type": "int", "default": 50},
+            "offset": {"type": "int", "default": 0},
         },
     },
-    "add": {
+    "create": {
         "type": "dict",
         "options": {
-            "device_name": {"required": True, "type": "str"},
-            "network": {"required": True, "type": "str"},
-            # Descriptions will be reworked in future CDO work fall of 2023 so omitting for meow
-            # "description": {"required": True, "type": "str"},
+            "name": {"required": True, "type": "str"},
+            "role": {
+                "required": True,
+                "type": "str",
+                "choices": [
+                    "ROLE_ADMIN",
+                    "ROLE_SUPER_ADMIN",
+                    "ROLE_READ_ONLY",
+                    "ROLE_DEPLOY_ONLY",
+                    "ROLE_EDIT_ONLY",
+                    "ROLE_VPN_SESSIONS_MANAGER",
+                ],
+            },
+            "api_only_user": {"default": False, "type": "bool"},
         },
     },
-    "update": {"type": "dict", "options": {"device_name": {"default": "ftd", "type": "str"}}},
     "delete": {
         "type": "dict",
         "options": {
-            "device_name": {"required": True, "type": "str"},
-            "device_type": {"required": True, "choices": ["asa", "ios", "ftd"], "type": "str"},
+            "user_uid": {"required": True, "type": "str"},
+        },
+    },
+    "api_token": {
+        "type": "dict",
+        "options": {
+            "generate": {
+                "type": "dict",
+                "options": {
+                    "api_user_id": {"required": True, "type": "str"},
+                },
+            },
+            "revoke": {
+                "type": "dict",
+                "options": {
+                    "api_user_id": {"required": True, "type": "str"},
+                },
+            },
+            "info": {
+                "type": "dict",
+                "options": {},
+            },
         },
     },
 }
-NET_OBJS_REQUIRED = ["gather", "add", "update", "delete"]
-NET_OBJS_MUTUALLY_EXCLUSIVE = []
-NET_OBJS_REQUIRED_TOGETHER = []
-NET_OBJS_REQUIRED_IF = []
 
-#############################
-# Deploy Changes
-DEPLOY_ARGUMENT_SPEC = COMMON_SPEC | {
-    "deploy": {
-        "type": "dict",
-        "options": {
-            "device_type": {"default": "all", "choices": ["all", "asa"]},
-            "device_name": {"required": True, "type": "str"},
-            "timeout": {"default": 20, "type": "int"},
-            "interval": {"default": 2, "type": "int"},
-        },
-    },
-    "pending": {
-        "type": "dict",
-        "options": {
-            "device_type": {"default": "all", "choices": ["all", "asa"], "type": "str"},
-            "device_name": {"required": True, "type": "str"},
-            "limit": {"default": 50, "type": "int"},
-            "offset": {"default": 0, "type": "int"},
-        },
-    },
-}
-DEPLOY_MUTUALLY_REQUIRED_ONE_OF = ["deploy", "pending"]
-DEPLOY_MUTUALLY_EXCLUSIVE = []
-DEPLOY_REQUIRED_TOGETHER = []
-DEPLOY_REQUIRED_IF = []
-
-#############################
-# Commands
-CMD_ARGUMENT_SPEC = COMMON_SPEC | {
-    "exec_command": {
-        "type": "dict",
-        "options": {
-            "device_type": {"default": "asa", "choices": ["all", "asa", "ios"]},
-            "device_name": {"required": True, "type": "str"},
-            "cmd_list": {"required": True, "type": "list"},
-            "retries": {"default": 20, "type": "int"},
-            "interval": {"default": 2, "type": "int"},
-        },
-    },
-    "apply_template": {
-        "type": "dict",
-        "options": {
-            "device_type": {"default": "asa", "choices": ["all", "asa", "ios"]},
-            "device_name": {"required": True, "type": "str"},
-            "retries": {"default": 20, "type": "int"},
-            "interval": {"default": 2, "type": "int"},
-            "config": {"required": True, "type": "dict"},
-        },
-    },
-}
-CMD_MUTUALLY_REQUIRED_ONE_OF = ["exec_command", "load_config", "clear_config", "apply_template"]
-CMD_MUTUALLY_EXCLUSIVE = []
-CMD_REQUIRED_TOGETHER = []
-CMD_REQUIRED_IF = []
+USERS_REQUIRED_ONE_OF = ["get", "create", "delete", "api_token"]
+USERS_MUTUALLY_EXCLUSIVE = []
+USERS_REQUIRED_TOGETHER = []
+USERS_REQUIRED_IF = []

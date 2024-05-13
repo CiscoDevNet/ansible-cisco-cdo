@@ -18,7 +18,7 @@ pip3 install -r requirements.txt
 ```
 or
 ```
-pip3 install requests pycryptodome dataclasses-json
+pip3 install requests dataclasses-json
 ```
 
 

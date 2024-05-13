@@ -3,7 +3,7 @@ Cisco CDO Collection Release Notes
 ==================================
 .. contents:: Topics
 
-v1.0.0
+v0.1.0
 ======
 
 New Modules
@@ -13,12 +13,12 @@ New Modules
 - add_ftd - Add FTD devices to CDO using both "configure manager" cli method and low touch provisioning
 - delete - delete devices from CDO and cdFMC, including, ASA, IOS, and FTD devices
 
-v1.0.2
+v0.1.2
 ======
 - Moved all inventory function into the inventory module and updated the argument spec
 - Updated the sample playbooks in /docs
 
-v1.1.0
+v0.2.0
 ======
 - Breaking Change: Reworked onboarding and inventory
 - See new sample playbooks and sample inventory
@@ -28,28 +28,28 @@ New Modules
 -----------
 - deploy - view and deploy staged ASA changes per device
 
-v1.1.1
+v0.2.1
 ======
 - Added error handling for an invalid API key to pass back to a playbook
 
-v1.1.2
+v0.2.2
 ======
 - Bugfix adding LTP device with no password caused an error in a CDO workflow
 - Updated LTP sample playbook to add password if it is in inventory else none
 
-v1.1.3
+v0.2.3
 ======
 - Documentation corrections
 
-v1.1.4
+v0.2.4
 ======
 - Fixed an issue where onboarding an LTP firewall could result in a 404 error
 
-v1.1.5
+v0.2.5
 ======
 - Fixed idempotence with add ftd/asa device_inventory module (Issue #19)
 
-v1.1.6
+v0.2.6
 ======
 - Added molecule integration testing
 - Changed module output from [stdout] to [cdo] (See sample playbooks in docs)
@@ -57,3 +57,10 @@ v1.1.6
 - added dataclasses-json to requirements
 - refined inventory output fields
 - Bug fixes
+
+v0.3.0
+======
+- Breaking changes "gather" verb moved to "get"
+- Refactored to new CDO Public API
+- Temporarily removed FTD LTP onboarding (Pending CDO Public API Support)
+- Temporarily removed deploy module (Pending CDO Public API Support)

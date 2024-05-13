@@ -274,7 +274,6 @@ EXAMPLES = r"""
 """
 
 # fmt: off
-import json
 from ansible_collections.cisco.cdo.plugins.module_utils.api_requests import CDORegions, CDORequests
 from ansible_collections.cisco.cdo.plugins.module_utils._version import __version__
 from ansible_collections.cisco.cdo.plugins.module_utils.device_inventory.ftd import FTDInventory

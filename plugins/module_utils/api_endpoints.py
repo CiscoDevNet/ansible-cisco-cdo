@@ -8,15 +8,17 @@ __metaclass__ = type
 
 from enum import Enum
 
-API_PREFIX = "api/rest/v1"
+API_PREFIX = "api/rest"
 
 
 class CDOAPI(Enum):
-    DEVICES = f"{API_PREFIX}/inventory/devices"
-    CONNECTORS = f"{API_PREFIX}/connectors/sdcs"
-    ASAS = f"{API_PREFIX}/inventory/devices/asas"
-    CDFMC_PROXY = f"{API_PREFIX}/cdfmc"
-    FTDS = f"{API_PREFIX}/inventory/devices/ftds"
+    DEVICES = f"{API_PREFIX}/v1/inventory/devices"
+    CONNECTORS = f"{API_PREFIX}/v1/connectors/sdcs"
+    ASAS = f"{API_PREFIX}/v1/inventory/devices/asas"
+    CDFMC_PROXY = f"{API_PREFIX}/v1/cdfmc"
+    FTDS = f"{API_PREFIX}/v1/inventory/devices/ftds"
+    USERS = f"{API_PREFIX}/v1/users"
+    TOKEN = f"{API_PREFIX}/v1/token"
 
     # Below to be refactored
     SVCS = "aegis/rest/v1/services"
