@@ -147,3 +147,22 @@ USERS_REQUIRED_ONE_OF = ["get", "create", "delete", "api_token"]
 USERS_MUTUALLY_EXCLUSIVE = []
 USERS_REQUIRED_TOGETHER = []
 USERS_REQUIRED_IF = []
+
+#############################
+# Users
+USERS_ARGUMENT_SPEC = COMMON_SPEC | {
+    "get": {
+        "type": "dict",
+        "options": {
+            "filter": {"type": "str"},
+            "limit": {"type": "int", "default": 50},
+            "offset": {"type": "int", "default": 0},
+            "sdc_uid": {"type": "str"},
+        },
+    },
+}
+
+USERS_REQUIRED_ONE_OF = ["get"]
+USERS_MUTUALLY_EXCLUSIVE = []
+USERS_REQUIRED_TOGETHER = []
+USERS_REQUIRED_IF = []
