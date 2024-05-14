@@ -64,3 +64,6 @@ v0.3.0
 - Refactored to new CDO Public API
 - Temporarily removed FTD LTP onboarding (Pending CDO Public API Support)
 - Temporarily removed deploy module (Pending CDO Public API Support)
+- Added users module to add/change/delete CDO users and api keys
+- Added cdFMC proxy module to send API commands to cdFMC
+- Added connectors module to get information on sdc connectors

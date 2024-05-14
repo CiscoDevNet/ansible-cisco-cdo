@@ -19,12 +19,12 @@ class CDOAPI(Enum):
     FTDS = f"{API_PREFIX}/v1/inventory/devices/ftds"
     USERS = f"{API_PREFIX}/v1/users"
     TOKEN = f"{API_PREFIX}/v1/token"
+    OBJS = f"{API_PREFIX}/v0/objects"
 
     # Below to be refactored
     SVCS = "aegis/rest/v1/services"
     WORKSET = f"{SVCS}/common/workingset"
     FMC = f"{SVCS}/fmc/appliance"
-    OBJS = f"{SVCS}/targets/objects"
     LARS = f"{SVCS}/targets/proxies"
     ASA_CONFIG = f"{SVCS}/asa/configs"
     SPECIFIC_DEVICE = "aegis/rest/v1/device/{uid}/specific-device"  # {UID} with be replaced when using

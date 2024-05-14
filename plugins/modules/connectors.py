@@ -39,10 +39,10 @@ from ansible_collections.cisco.cdo.plugins.module_utils.errors import (
     CreateDeviceTimeout
 )
 from ansible_collections.cisco.cdo.plugins.module_utils.args_common import (
-    USERS_ARGUMENT_SPEC,
-    USERS_REQUIRED_ONE_OF,
-    USERS_MUTUALLY_EXCLUSIVE,
-    USERS_REQUIRED_IF
+    CONNECTORS_ARGUMENT_SPEC,
+    CONNECTORS_REQUIRED_ONE_OF,
+    CONNECTORS_MUTUALLY_EXCLUSIVE,
+    CONNECTORS_REQUIRED_IF
 )
 from ansible.module_utils.basic import AnsibleModule
 # fmt: on
@@ -53,10 +53,10 @@ def main():
         msg="", stdout="", stdout_lines=[], stderr="", stderr_lines=[], cdo=None, rc=0, failed=False, changed=False
     )
     module = AnsibleModule(
-        argument_spec=USERS_ARGUMENT_SPEC,
-        required_one_of=[USERS_REQUIRED_ONE_OF],
-        mutually_exclusive=USERS_MUTUALLY_EXCLUSIVE,
-        required_if=USERS_REQUIRED_IF,
+        argument_spec=CONNECTORS_ARGUMENT_SPEC,
+        required_one_of=[CONNECTORS_REQUIRED_ONE_OF],
+        mutually_exclusive=CONNECTORS_MUTUALLY_EXCLUSIVE,
+        required_if=CONNECTORS_REQUIRED_IF,
     )
     endpoint = CDORegions[module.params.get("region")].value
     http_session = CDORequests.create_session(module.params.get("api_key"), __version__)

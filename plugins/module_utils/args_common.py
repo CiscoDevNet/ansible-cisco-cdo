@@ -149,8 +149,8 @@ USERS_REQUIRED_TOGETHER = []
 USERS_REQUIRED_IF = []
 
 #############################
-# Users
-USERS_ARGUMENT_SPEC = COMMON_SPEC | {
+# Connectos
+CONNECTORS_ARGUMENT_SPEC = COMMON_SPEC | {
     "get": {
         "type": "dict",
         "options": {
@@ -162,7 +162,58 @@ USERS_ARGUMENT_SPEC = COMMON_SPEC | {
     },
 }
 
-USERS_REQUIRED_ONE_OF = ["get"]
-USERS_MUTUALLY_EXCLUSIVE = []
-USERS_REQUIRED_TOGETHER = []
-USERS_REQUIRED_IF = []
+CONNECTORS_REQUIRED_ONE_OF = ["get"]
+CONNECTORS_MUTUALLY_EXCLUSIVE = []
+CONNECTORS_REQUIRED_TOGETHER = []
+CONNECTORS_REQUIRED_IF = []
+
+#############################
+# Objects
+OBJS_ARGUMENT_SPEC = COMMON_SPEC | {
+    "get": {
+        "type": "dict",
+        "options": {
+            "filter": {"type": "str"},
+            "limit": {"type": "int", "default": 50},
+            "offset": {"type": "int", "default": 0},
+            "uid": {"type": "str"},
+        },
+    },
+}
+
+OBJS_REQUIRED_ONE_OF = ["get"]
+OBJS_MUTUALLY_EXCLUSIVE = []
+OBJS_REQUIRED_TOGETHER = []
+OBJS_REQUIRED_IF = []
+
+#############################
+# cdfmc
+CDFMC_ARGUMENT_SPEC = COMMON_SPEC | {
+    "get": {
+        "type": "dict",
+        "options": {
+            "query": {"type": "dict", "default": {"limit": 50, "offset": 0}},
+            "fmc_api": {"type": "str", "required": True},
+        },
+    },
+    "post": {
+        "type": "dict",
+        "options": {
+            "query": {"type": "dict"},
+            "fmc_api": {"type": "str", "required": True},
+            "data": {"type": "dict"},
+            "data_bulk": {"type": "list"},
+        },
+    },
+    "delete": {
+        "type": "dict",
+        "options": {
+            "fmc_api": {"type": "str", "required": True},
+        },
+    },
+}
+
+CDFMC_REQUIRED_ONE_OF = ["get", "post", "put", "delete"]
+CDFMC_MUTUALLY_EXCLUSIVE = []
+CDFMC_REQUIRED_TOGETHER = []
+CDFMC_REQUIRED_IF = []
