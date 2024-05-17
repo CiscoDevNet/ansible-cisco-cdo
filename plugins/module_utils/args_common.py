@@ -217,3 +217,54 @@ CDFMC_REQUIRED_ONE_OF = ["get", "post", "put", "delete"]
 CDFMC_MUTUALLY_EXCLUSIVE = []
 CDFMC_REQUIRED_TOGETHER = []
 CDFMC_REQUIRED_IF = []
+
+#############################
+# CHANGELOGS
+CHANGELOGS_ARGUMENT_SPEC = COMMON_SPEC | {
+    "get": {
+        "type": "dict",
+        "options": {
+            "search_text": "",
+            "query": {"type": "dict", "default": {"limit": 50, "offset": 0}},
+        },
+    },
+}
+
+CHANGELOGS_REQUIRED_ONE_OF = ["get"]
+CHANGELOGS_MUTUALLY_EXCLUSIVE = []
+CHANGELOGS_REQUIRED_TOGETHER = []
+CHANGELOGS_REQUIRED_IF = []
+
+#############################
+# CLI and Macros
+CLI_ARGUMENT_SPEC = COMMON_SPEC | {
+    "get_macros": {
+        "type": "dict",
+        "options": {
+            "filter": {"type": "str"},
+            "limit": {"type": "int", "default": 50},
+            "offset": {"type": "int", "default": 0},
+            "uid": {"type": "str"},
+        },
+    },
+    "get_macro": {
+        "type": "dict",
+        "options": {
+            "uid": {"type": "str"},
+        },
+    },
+    "exec_macro": {
+        "type": "dict",
+        "options": {
+            "uid": {"type": "str"},
+            "parameters": {"required": True, "type": "dict"},
+            "device_uids": {"required": True, "type": "list"},
+            "config_change": {"required": True, "type": "bool"},
+        },
+    },
+}
+
+CLI_REQUIRED_ONE_OF = ["get_macros", "get_macro", "exec_macro"]
+CLI_MUTUALLY_EXCLUSIVE = []
+CLI_REQUIRED_TOGETHER = []
+CLI_REQUIRED_IF = []

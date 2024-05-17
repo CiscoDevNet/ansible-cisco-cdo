@@ -20,6 +20,10 @@ class CDOAPI(Enum):
     USERS = f"{API_PREFIX}/v1/users"
     TOKEN = f"{API_PREFIX}/v1/token"
     OBJS = f"{API_PREFIX}/v0/objects"
+    CHANGELOGS = f"{API_PREFIX}/v1/changelogs"
+    MACROS = f"{API_PREFIX}/v1/cli/macros"
+    CLI_EXEC = f"{API_PREFIX}/v1/inventory/devices/asas/cli"
+    CLI_RESULTS = f"{API_PREFIX}/v1/cli/results"
 
     # Below to be refactored
     SVCS = "aegis/rest/v1/services"
@@ -31,4 +35,3 @@ class CDOAPI(Enum):
     FMC_ACCESS_POLICY = "fmc/api/fmc_config/v1/domain/{domain_uid}/policy/accesspolicies"  # {domain_uid} when using
     DEPLOY = f"{SVCS}/targets/device-changelog"
     JOBS = f"{SVCS}/state-machines/jobs"
-    CLI_EXECUTIONS = f"{SVCS}/cli/executions"

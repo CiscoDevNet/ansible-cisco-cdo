@@ -107,3 +107,15 @@ class CreateDeviceTimeout(Exception):
     def __init__(self, message):
         self.message = message
         super().__init__(self.message)
+
+
+class PollingError(Exception):
+    def __init__(self, message):
+        self.message = message
+        super().__init__(self.message)
+
+
+class PollingTimeOutError(Exception):
+    def __init__(self, message):
+        self.message = message
+        super().__init__(self.message)
