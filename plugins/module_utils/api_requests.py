@@ -30,6 +30,8 @@ class CDORegions(Enum):
     us = "edge.us.cdo.cisco.com"
     eu = "edge.eu.cdo.cisco.com"
     apj = "edge.apj.cdo.cisco.com"
+    aus = "edge.aus.cdo.cisco.com"
+    ind = "edge.in.cdo.cisco.com"
 
 
 class CDOAPIWrapper(object):
