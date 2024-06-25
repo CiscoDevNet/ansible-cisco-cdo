@@ -26,4 +26,4 @@ class Polling:
                 raise PollingError(result.get("errorMessage", "Async polling of API call returned an error"))
             sleep(polling_timer)
             timeout -= 1
-        raise PollingTimeOutError("Async polling of API call timed out")
+        raise PollingTimeOutError(result.get("errorMessage", "Async polling of API returned an error"))

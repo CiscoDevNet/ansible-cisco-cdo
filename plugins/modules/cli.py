@@ -24,7 +24,7 @@ EXAMPLES = r""" """
 from ansible_collections.cisco.cdo.plugins.module_utils.api_requests import CDORegions, CDORequests
 from ansible_collections.cisco.cdo.plugins.module_utils.cli.cli import CLI
 from ansible_collections.cisco.cdo.plugins.module_utils._version import __version__
-from ansible_collections.cisco.cdo.plugins.module_utils.errors import (APIError,CredentialsFailure)
+from ansible_collections.cisco.cdo.plugins.module_utils.errors import (APIError,CredentialsFailure, PollingError, PollingTimeOutError)
 from ansible_collections.cisco.cdo.plugins.module_utils.args_common import (
     CLI_ARGUMENT_SPEC,
     CLI_REQUIRED_ONE_OF,
@@ -65,6 +65,8 @@ def main():
             result["cdo"] = cli_client.get_macro()
             result["changed"] = False
         except (CredentialsFailure, APIError) as e:
+            result["stderr"] = f"ERROR: {e.message}"
+        except (PollingError, PollingTimeOutError) as e:
             result["stderr"] = f"ERROR: {e.message}"
     elif module.params.get("exec_macro"):
         try:

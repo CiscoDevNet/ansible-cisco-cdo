@@ -58,7 +58,7 @@ class CDOAPIWrapper(object):
                     if "Duplicate" in ex.response.text:
                         raise DuplicateObject(ex.response.text)
                     else:
-                        raise APIError(ex)
+                        raise APIError(ex.response.text)
 
         return new_func
 

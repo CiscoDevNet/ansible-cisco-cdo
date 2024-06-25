@@ -35,12 +35,12 @@ class CLI:
         return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
 
     def get_macro(self):
-        """Return a specific cli macro"""
+        """Return a cli macro"""
         path = f"{CDOAPI.MACROS.value}/{self.module_params.get('uid')}"
         return CDORequests.get(self.http_session, f"https://{self.endpoint}", path=path)
 
-    def exec_macro(self, poller_timeout=30):
-        """Return a specific cli macro"""
+    def exec_macro(self, polling_timer=2, poller_timeout=30):
+        """Execute a cli macro"""
         path = f"{CDOAPI.CLI_EXEC.value}/executeMacro"
         data = {
             "macroUid": self.module_params.get("uid"),
@@ -49,7 +49,10 @@ class CLI:
         }
         polling_info = CDORequests.post(self.http_session, f"https://{self.endpoint}", path=path, data=data)
         poller_result = Polling.poll_result(
-            self.http_session, polling_info.get("transactionPollingUrl"), polling_timer=poller_timeout
+            self.http_session,
+            polling_info.get("transactionPollingUrl"),
+            polling_timer=polling_timer,
+            timeout=poller_timeout,
         )
         return self.cli_results(poller_result.get("entityUid"))
 
